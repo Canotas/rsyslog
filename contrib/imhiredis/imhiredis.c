@@ -1127,8 +1127,6 @@ static rsRetVal enqMsgJson(instanceConf_t *const inst, struct json_object *json,
 				}
 				// Getting object as it will not keep the same lifetime as its origin object
 				tempJson = json_object_get(tempJson);
-				// original object is put: no need for it anymore
-				json_object_put(json);
 			}
 
 			DBGPRINTF("got value of field '%s'\n", inst->fieldList.name[i]);
@@ -1141,6 +1139,9 @@ static rsRetVal enqMsgJson(instanceConf_t *const inst, struct json_object *json,
 
 			tempJson = NULL;
 		}
+		// All fields extracted; release the root json object (ownership was transferred to us)
+		json_object_put(json);
+		json = NULL;
 	} else {
 		if(RS_RET_OK != msgAddJSON(pMsg, (uchar*)"!", json, 0, 0)) {
 			LogMsg(0, RS_RET_OBJ_CREATION_FAILED, LOG_ERR,

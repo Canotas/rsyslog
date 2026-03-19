@@ -1822,6 +1822,10 @@ curlSetup(wrkrInstanceData_t *const pWrkrData)
 {
 	DEFiRet;
 	pWrkrData->curlHeader = curl_slist_append(NULL, CONTENT_JSON);
+	if(pWrkrData->curlHeader == NULL) {
+		LogError(0, RS_RET_ERR, "omelasticsearch: curl_slist_append failed in curlSetup");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 	CHKmalloc(pWrkrData->curlPostHandle = curl_easy_init());;
 	curlPostSetup(pWrkrData);
 
@@ -1829,9 +1833,15 @@ curlSetup(wrkrInstanceData_t *const pWrkrData)
 	curlCheckConnSetup(pWrkrData);
 
 finalize_it:
-	if(iRet != RS_RET_OK && pWrkrData->curlPostHandle != NULL) {
-		curl_easy_cleanup(pWrkrData->curlPostHandle);
-		pWrkrData->curlPostHandle = NULL;
+	if(iRet != RS_RET_OK) {
+		if(pWrkrData->curlHeader != NULL) {
+			curl_slist_free_all(pWrkrData->curlHeader);
+			pWrkrData->curlHeader = NULL;
+		}
+		if(pWrkrData->curlPostHandle != NULL) {
+			curl_easy_cleanup(pWrkrData->curlPostHandle);
+			pWrkrData->curlPostHandle = NULL;
+		}
 	}
 	RETiRet;
 }

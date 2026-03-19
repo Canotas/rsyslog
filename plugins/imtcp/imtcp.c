@@ -665,11 +665,11 @@ CODESTARTnewInpInst
 			inst->iAddtlFrameDelim = (int) pvals[i].val.d.n;
 		} else if(!strcmp(inppblk.descr[i].name, "maxframesize")) {
 			const int max = (int) pvals[i].val.d.n;
-			if(max <= 200000000) {
+			if(max > 0 && max <= 200000000) {
 				inst->maxFrameSize = max;
 			} else {
 				LogError(0, RS_RET_PARAM_ERROR, "imtcp: invalid value for 'maxFrameSize' "
-						"parameter given is %d, max is 200000000", max);
+						"parameter given is %d, must be between 1 and 200000000", max);
 				ABORT_FINALIZE(RS_RET_PARAM_ERROR);
 			}
 		} else if(!strcmp(inppblk.descr[i].name, "maxsessions")) {

@@ -646,10 +646,12 @@ CODESTARTnewInpInst
 		} else if(!strcmp(inppblk.descr[i].name, "gnutlsprioritystring")) {
 			inst->gnutlsPriorityString = (uchar*)es_str2cstr(pvals[i].val.d.estr, NULL);
 		} else if(!strcmp(inppblk.descr[i].name, "permittedpeer")) {
-			for(int j = 0 ; j <  pvals[i].val.d.ar->nmemb ; ++j) {
-				uchar *const peer = (uchar*) es_str2cstr(pvals[i].val.d.ar->arr[j], NULL);
-				CHKiRet(net.AddPermittedPeer(&inst->pPermPeersRoot, peer));
-				free(peer);
+			if(pvals[i].val.d.ar != NULL) {
+				for(int j = 0 ; j <  pvals[i].val.d.ar->nmemb ; ++j) {
+					uchar *const peer = (uchar*) es_str2cstr(pvals[i].val.d.ar->arr[j], NULL);
+					CHKiRet(net.AddPermittedPeer(&inst->pPermPeersRoot, peer));
+					free(peer);
+				}
 			}
 		} else if(!strcmp(inppblk.descr[i].name, "flowcontrol")) {
 			inst->bUseFlowControl = (int) pvals[i].val.d.n;
@@ -830,10 +832,12 @@ CODESTARTsetModCnf
 		} else if(!strcmp(modpblk.descr[i].name, "streamdriver.name")) {
 			loadModConf->pszStrmDrvrName = (uchar*)es_str2cstr(pvals[i].val.d.estr, NULL);
 		} else if(!strcmp(modpblk.descr[i].name, "permittedpeer")) {
-			for(int j = 0 ; j <  pvals[i].val.d.ar->nmemb ; ++j) {
-				uchar *const peer = (uchar*) es_str2cstr(pvals[i].val.d.ar->arr[j], NULL);
-				CHKiRet(net.AddPermittedPeer(&loadModConf->pPermPeersRoot, peer));
-				free(peer);
+			if(pvals[i].val.d.ar != NULL) {
+				for(int j = 0 ; j <  pvals[i].val.d.ar->nmemb ; ++j) {
+					uchar *const peer = (uchar*) es_str2cstr(pvals[i].val.d.ar->arr[j], NULL);
+					CHKiRet(net.AddPermittedPeer(&loadModConf->pPermPeersRoot, peer));
+					free(peer);
+				}
 			}
 		} else if(!strcmp(modpblk.descr[i].name, "preservecase")) {
 			loadModConf->bPreserveCase = (int) pvals[i].val.d.n;

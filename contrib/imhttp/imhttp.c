@@ -729,7 +729,7 @@ parse_auth_header(struct mg_connection *conn, struct auth_s *auth)
 	size_t len = apr_base64_decode_len((const char*)src);
 	auth->pworkbuf = auth->workbuf;
 	if (len > sizeof(auth->workbuf)) {
-		auth->pworkbuf = calloc(0, len);
+		auth->pworkbuf = calloc(1, len);
 		auth->workbuf_len = len;
 	}
 	len = apr_base64_decode(auth->pworkbuf, src);

@@ -1083,8 +1083,18 @@ getDataInterleaved(context *ctx,
 		DBGPRINTF("omelasticsearch: Failed to create interleaved node. Cann't continue\n");
 		ABORT_FINALIZE(RS_RET_ERR);
 	}
-	fjson_object_object_add(interleavedNode,"request", fjson_object_new_string(request));
-	fjson_object_object_add(interleavedNode,"reply", fjson_object_new_string(response));
+	fjson_object *const jrequest = fjson_object_new_string(request);
+	fjson_object *const jresponse = fjson_object_new_string(response);
+	if(jrequest == NULL || jresponse == NULL) {
+		fjson_object_put(jrequest);
+		fjson_object_put(jresponse);
+		fjson_object_put(interleavedNode);
+		interleavedNode = NULL;
+		LogError(0, RS_RET_ERR, "omelasticsearch: fjson_object_new_string failed in getDataInterleaved");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
+	fjson_object_object_add(interleavedNode, "request", jrequest);
+	fjson_object_object_add(interleavedNode, "reply", jresponse);
 
 	fjson_object_array_add(interleaved, interleavedNode);
 

@@ -1182,7 +1182,10 @@ rsRetVal redisAuthentSynchronous(redisContext *conn, uchar *password) {
 	if (reply == NULL) {
 		LogError(0, RS_RET_REDIS_ERROR, "imhiredis: Could not authenticate!\n");
 		ABORT_FINALIZE(RS_RET_REDIS_ERROR);
-	} else if (strncmp(reply->str, "OK", 2)) {
+	} else if (reply->type != REDIS_REPLY_STATUS && reply->type != REDIS_REPLY_STRING) {
+		LogError(0, RS_RET_REDIS_AUTH_FAILED, "imhiredis: Unexpected AUTH reply type %d", reply->type);
+		ABORT_FINALIZE(RS_RET_REDIS_AUTH_FAILED);
+	} else if (strncmp(reply->str, "OK", 2) != 0) {
 		LogError(0, RS_RET_REDIS_AUTH_FAILED, "imhiredis: Authentication failure -> %s\n", reply->str);
 		ABORT_FINALIZE(RS_RET_REDIS_AUTH_FAILED);
 	}

@@ -1874,7 +1874,12 @@ static rsRetVal enqueueRedisStreamReply(instanceConf_t *const inst, redisReply *
 	CHKmalloc(metadata = json_object_new_object());
 	CHKmalloc(redis = json_object_new_object());
 	json_object_object_add(redis, "stream", json_object_new_string((char *)inst->key));
-	json_object_object_add(redis, "index", _redisParseStringReply(reply->element[0]));
+	struct json_object *indexObj = _redisParseStringReply(reply->element[0]);
+	if (indexObj == NULL) {
+		LogError(0, RS_RET_ERR, "imhiredis: _redisParseStringReply returned NULL for stream index");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
+	json_object_object_add(redis, "index", indexObj);
 	if(inst->streamConsumerGroup != NULL) {
 		json_object_object_add(redis, "group", json_object_new_string((char *)inst->streamConsumerGroup));
 	}

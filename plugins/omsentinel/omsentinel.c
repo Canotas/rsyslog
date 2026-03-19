@@ -1640,9 +1640,9 @@ setInstParamDefaults(instanceData *const pData)
 	pData->client_id = NULL;
 	pData->tenant_id = NULL;
 	pData->client_secret = NULL;
-	pData->scope = (uchar*)"https://monitor.azure.com/.default";
-	pData->grant_type = (uchar*)"client_credentials";
-	pData->auth_domain= (uchar*)"login.microsoftonline.com";
+	pData->scope = ustrdup((uchar*)"https://monitor.azure.com/.default");
+	pData->grant_type = ustrdup((uchar*)"client_credentials");
+	pData->auth_domain= ustrdup((uchar*)"login.microsoftonline.com");
 	pData->restPath = NULL;
 	pData->proxyHost = NULL;
 	pData->proxyPort = 0;

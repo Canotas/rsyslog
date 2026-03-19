@@ -1037,6 +1037,10 @@ stopSrvWrkr(tcpsrv_etry_t *const etry)
  */
 BEGINrunInput
 CODESTARTrunInput
+	if(tcpsrv_root == NULL) {
+		LogError(0, RS_RET_ERR, "imtcp: no server configured, runInput aborted");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 	tcpsrv_etry_t *etry = tcpsrv_root->next;
 	while(etry != NULL) {
 		startSrvWrkr(etry);
@@ -1063,6 +1067,9 @@ ENDwillRun
 
 BEGINafterRun
 CODESTARTafterRun
+	if(tcpsrv_root == NULL) {
+		goto finalize_it;
+	}
 	tcpsrv_etry_t *etry = tcpsrv_root;
 	tcpsrv_etry_t *del;
 	while(etry != NULL) {

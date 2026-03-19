@@ -321,7 +321,7 @@ static rsRetVal isMaster(wrkrInstanceData_t *pWrkrData) {
 	}
 
 finalize_it:
-	free(reply);
+	if(reply) freeReplyObject(reply);
 	RETiRet;
 }
 

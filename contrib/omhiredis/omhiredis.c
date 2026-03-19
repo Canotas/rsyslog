@@ -370,7 +370,7 @@ static rsRetVal writeHiredis(uchar* key, uchar *message, wrkrInstanceData_t *pWr
 			break;
 		case OMHIREDIS_MODE_STREAM:
 			if (pWrkrData->pData->streamCapacityLimit != 0) {
-				rc = redisAppendCommand(pWrkrData->conn, "XADD %s MAXLEN ~ %d * %s %s",
+				rc = redisAppendCommand(pWrkrData->conn, "XADD %s MAXLEN ~ %u * %s %s",
 								key,
 								pWrkrData->pData->streamCapacityLimit,
 								pWrkrData->pData->streamOutField,

@@ -309,7 +309,7 @@ static rsRetVal isMaster(wrkrInstanceData_t *pWrkrData) {
 			"%s\n", reply->str);
 		ABORT_FINALIZE(RS_RET_SUSPENDED);
 	}
-	else if (reply->type != REDIS_REPLY_ARRAY || reply->element[0]->type != REDIS_REPLY_STRING) {
+	else if (reply->type != REDIS_REPLY_ARRAY || reply->elements == 0 || reply->element[0]->type != REDIS_REPLY_STRING) {
 		LogMsg(0, RS_RET_REDIS_ERROR, LOG_ERR, "omhiredis: did not get a proper reply from ROLE command");
 		ABORT_FINALIZE(RS_RET_SUSPENDED);
 	}

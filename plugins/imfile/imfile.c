@@ -1214,6 +1214,10 @@ fs_node_add(fs_node_t *const node,
 	}
 	const size_t nextPathIdx = i+1;
 	const size_t len = i - pathIdx;
+	if(len >= PATH_MAX) {
+		LogError(0, RS_RET_ERR, "imfile: path component too long in fs_node_add");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 	uchar name[PATH_MAX];
 	memcpy(name, toFind+pathIdx, len);
 	name[len] = '\0';

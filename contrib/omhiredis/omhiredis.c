@@ -495,13 +495,18 @@ CODESTARTendTransaction
 	for ( i = 0; i < pWrkrData->count; i++ ) {
 		if( REDIS_OK != redisGetReply( pWrkrData->conn, (void*)&reply) || pWrkrData->conn->err ) {
 			dbgprintf("omhiredis: %s\n", pWrkrData->conn->errstr);
-			LogError(0, RS_RET_REDIS_ERROR, "Error while processing replies: %s", pWrkrData->conn->errstr);
+			/* Log batch position so partial commits are visible on retry (at-least-once delivery) */
+			LogError(0, RS_RET_REDIS_ERROR, "omhiredis: error at batch reply %d/%d: %s "
+				"(messages 0..%d may have been committed already)",
+				i + 1, pWrkrData->count, pWrkrData->conn->errstr, i - 1);
 			closeHiredis(pWrkrData);
 			ABORT_FINALIZE(RS_RET_SUSPENDED);
 		}
 		else {
 			if (reply->type == REDIS_REPLY_ERROR) {
-				LogError(0, RS_RET_REDIS_ERROR, "Received error from redis -> %s", reply->str);
+				LogError(0, RS_RET_REDIS_ERROR, "omhiredis: Redis error at batch reply %d/%d: %s "
+					"(messages 0..%d may have been committed already)",
+					i + 1, pWrkrData->count, reply->str, i - 1);
 				closeHiredis(pWrkrData);
 				freeReplyObject(reply);
 				ABORT_FINALIZE(RS_RET_SUSPENDED);

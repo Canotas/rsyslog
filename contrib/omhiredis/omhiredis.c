@@ -816,7 +816,9 @@ CODESTARTnewActInst
 		strDup = NULL; /* handed over */
 	}
 
-	CHKiRet(OMSRsetEntry(*ppOMSR, --iNumTpls, ustrdup(pData->tplName), OMSR_NO_RQD_TPL_OPTS));
+	CHKmalloc(strDup = ustrdup(pData->tplName));
+	CHKiRet(OMSRsetEntry(*ppOMSR, --iNumTpls, strDup, OMSR_NO_RQD_TPL_OPTS));
+	strDup = NULL; /* handed over */
 
 CODE_STD_FINALIZERnewActInst
 	cnfparamvalsDestruct(pvals, &actpblk);

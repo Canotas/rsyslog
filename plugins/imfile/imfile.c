@@ -1227,7 +1227,11 @@ fs_node_add(fs_node_t *const node,
 			/* add new instance */
 			instanceConf_t **instarr_new = realloc(chld->instarr,
 							sizeof(instanceConf_t*) * (chld->ninst+1));
-			CHKmalloc(instarr_new);
+			if(instarr_new == NULL) {
+				LogError(errno, RS_RET_OUT_OF_MEMORY,
+					"imfile: realloc failed growing instance array in fs_node_add");
+				ABORT_FINALIZE(RS_RET_OUT_OF_MEMORY);
+			}
 			chld->instarr = instarr_new;
 			chld->ninst++;
 			chld->instarr[chld->ninst-1] = inst;

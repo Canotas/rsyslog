@@ -2085,7 +2085,7 @@ static rsRetVal handleRedisXAUTOCLAIMReply(
 				ABORT_FINALIZE(RS_RET_OK_WARN);
 			}
 
-			if(msgObj->type != REDIS_REPLY_ARRAY) {
+			if(msgObj->element[1]->type != REDIS_REPLY_ARRAY) {
 				LogMsg(0, RS_RET_OK_WARN, LOG_WARNING, "handleRedisXAUTOCLAIMReply: second message "
 									"element not an array, cannot process");
 				ABORT_FINALIZE(RS_RET_OK_WARN);

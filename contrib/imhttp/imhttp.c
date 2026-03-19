@@ -364,6 +364,7 @@ msgAddMetadataFromHttpHeader(smsg_t *const __restrict__ pMsg, struct conn_wrkr_s
 		CHKmalloc(jval);
 		/* truncate header names bigger than INIT_SCRATCH_BUF_SIZE */
 		strncpy(connWrkr->pScratchBuf, ri->http_headers[i].name, connWrkr->scratchBufSize - 1);
+		connWrkr->pScratchBuf[connWrkr->scratchBufSize - 1] = '\0';
 		/* make header lowercase */
 		char* pname = connWrkr->pScratchBuf;
 		while (pname && *pname != '\0') {

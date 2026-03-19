@@ -1066,8 +1066,10 @@ CODESTARTafterRun
 	tcpsrv_etry_t *etry = tcpsrv_root;
 	tcpsrv_etry_t *del;
 	while(etry != NULL) {
-		iRet = tcpsrv.Destruct(&etry->tcpsrv);
-		// TODO: check iRet, reprot error
+		const rsRetVal localRet = tcpsrv.Destruct(&etry->tcpsrv);
+		if(localRet != RS_RET_OK) {
+			LogError(0, localRet, "imtcp: error destructing TCP server instance in afterRun");
+		}
 		del = etry;
 		etry = etry->next;
 		free(del);

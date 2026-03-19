@@ -1262,7 +1262,7 @@ rsRetVal redisGetServersList(redisNode *node, instanceConf_t *inst, redisNode **
 		strncmp(reply->element[0]->str, "slave", 5) == 0) {
 
 		CHKiRet(createRedisNode(result));
-		(*result)->server = (uchar *) strdup((const char *)reply->element[1]->str);
+		CHKmalloc((*result)->server = (uchar *) strdup((const char *)reply->element[1]->str));
 		(*result)->port = reply->element[2]->integer;
 		(*result)->isMaster = 1;
 	}
@@ -1279,7 +1279,7 @@ rsRetVal redisGetServersList(redisNode *node, instanceConf_t *inst, redisNode **
 				* with old ones shifted in the list
 				*/
 				CHKiRet(createRedisNode(result));
-				(*result)->server = (uchar *) strdup((const char *)replica->element[0]->str);
+				CHKmalloc((*result)->server = (uchar *) strdup((const char *)replica->element[0]->str));
 				// yes, the value in that case is a string and NOT an integer!
 				(*result)->port = atoi(replica->element[1]->str);
 			}
@@ -2392,10 +2392,12 @@ rsRetVal copyNode(redisNode *src, redisNode **dst) {
 	(*dst)->port = src->port;
 	(*dst)->usesSocket = src->usesSocket;
 
-	if (src->server)
-		(*dst)->server = (uchar *) strdup((const char *)src->server);
-	if (src->socketPath)
-		(*dst)->socketPath = (uchar *) strdup((const char *)src->socketPath);
+	if (src->server) {
+		CHKmalloc((*dst)->server = (uchar *) strdup((const char *)src->server));
+	}
+	if (src->socketPath) {
+		CHKmalloc((*dst)->socketPath = (uchar *) strdup((const char *)src->socketPath));
+	}
 
 finalize_it:
 	RETiRet;

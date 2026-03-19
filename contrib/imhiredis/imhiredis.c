@@ -1030,6 +1030,11 @@ static struct json_object* _redisParseArrayReply(const redisReply *reply) {
 			if (reply->element[i]->type == REDIS_REPLY_STRING && i % 2 == 0) {
 				key = reply->element[i]->str;
 			} else {
+				if(key == NULL) {
+					LogMsg(0, RS_RET_OK_WARN, LOG_WARNING,
+						"imhiredis: array reply value has no preceding key, skipping");
+					continue;
+				}
 				switch(reply->element[i]->type) {
 					case REDIS_REPLY_INTEGER:
 						res = _redisParseIntegerReply(reply->element[i]);

@@ -1873,13 +1873,19 @@ static rsRetVal enqueueRedisStreamReply(instanceConf_t *const inst, redisReply *
 
 	CHKmalloc(metadata = json_object_new_object());
 	CHKmalloc(redis = json_object_new_object());
-	json_object_object_add(redis, "stream", json_object_new_string((char *)inst->key));
+	struct json_object *streamObj = json_object_new_string((char *)inst->key);
+	CHKmalloc(streamObj);
+	json_object_object_add(redis, "stream", streamObj);
 	json_object_object_add(redis, "index", _redisParseStringReply(reply->element[0]));
 	if(inst->streamConsumerGroup != NULL) {
-		json_object_object_add(redis, "group", json_object_new_string((char *)inst->streamConsumerGroup));
+		struct json_object *groupObj = json_object_new_string((char *)inst->streamConsumerGroup);
+		CHKmalloc(groupObj);
+		json_object_object_add(redis, "group", groupObj);
 	}
 	if(inst->streamConsumerName != NULL) {
-		json_object_object_add(redis, "consumer", json_object_new_string((char *)inst->streamConsumerName));
+		struct json_object *consumerObj = json_object_new_string((char *)inst->streamConsumerName);
+		CHKmalloc(consumerObj);
+		json_object_object_add(redis, "consumer", consumerObj);
 	}
 
 	// ownership of redis object allocated by json_object_new_object() is taken by json

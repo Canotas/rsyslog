@@ -308,7 +308,7 @@ init_thread(__attribute__((unused)) const struct mg_context *ctx, int thread_typ
 		data->multiSub.maxElem = CONF_NUM_MULTISUB;
 		data->multiSub.ppMsgs = data->pMsgs;
 		data->multiSub.nElem = 0;
-		data->pReadBuf = malloc(MAX_READ_BUFFER_SIZE);
+		CHKmalloc(data->pReadBuf = malloc(MAX_READ_BUFFER_SIZE));
 		data->readBufSize = MAX_READ_BUFFER_SIZE;
 
 		data->parseState.bzInitDone = 0;

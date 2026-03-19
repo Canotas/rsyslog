@@ -1296,6 +1296,12 @@ getFullStateFileName(const uchar *const pszstatefile,
 		(char*) (pszstatedir == NULL ? "." : (char*) pszstatedir), (char*)pszstatefile,
 		(*file_id == '\0') ? "" : ":", file_id);
 
+	if(lenout < 0 || (size_t)lenout >= ilenout) {
+		LogError(0, RS_RET_ERR, "imfile: state file name truncated or encoding error "
+			"in getFullStateFileName (needed %d bytes, buf %zu)", lenout, ilenout);
+		return -1;
+	}
+
 	/* return out length */
 	return lenout;
 }

@@ -38,6 +38,7 @@
 #include <errno.h>
 #include <time.h>
 #include <sys/types.h>
+#include <stdint.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #if defined(__FreeBSD__)
@@ -431,6 +432,10 @@ curlResult(void *ptr, size_t size, size_t nmemb, void *userdata)
 	char *buf;
 	size_t newlen;
 	PTR_ASSERT_CHK(pWrkrData, WRKR_DATA_TYPE_ES);
+	if(size != 0 && nmemb > SIZE_MAX / size) {
+		LogError(0, RS_RET_ERR, "omsentinel: integer overflow in curlResult size*nmemb");
+		return 0;
+	}
 	newlen = pWrkrData->replyLen + size * nmemb;
 	if ((buf = realloc(pWrkrData->reply, newlen + 1)) == NULL)
 	{

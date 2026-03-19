@@ -1529,6 +1529,7 @@ openFileWithStateFile(act_obj_t *const act)
 	struct json_object *json = fjson_object_from_fd(fd);
 	if(json == NULL) {
 		LogError(0, RS_RET_ERR, "imfile: error reading state file for '%s'", act->name);
+		ABORT_FINALIZE(RS_RET_ERR);
 	}
 
 	/* we access some data items a bit dirty, as we need to refactor the whole

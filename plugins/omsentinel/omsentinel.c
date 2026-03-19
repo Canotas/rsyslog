@@ -1294,7 +1294,15 @@ serializeBatchJsonArray(wrkrInstanceData_t *pWrkrData, char **batchBuf)
 	}
 
 	const char *batchString = fjson_object_to_json_string_ext(batchArray, FJSON_TO_STRING_PLAIN);
+	if (batchString == NULL) {
+		LogError(0, RS_RET_ERR, "omsentinel: fjson_object_to_json_string_ext failed to serialize batch");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 	*batchBuf = strndup(batchString, strlen(batchString));
+	if (*batchBuf == NULL) {
+		LogError(0, RS_RET_OUT_OF_MEMORY, "omsentinel: OOM allocating serialized batch buffer");
+		ABORT_FINALIZE(RS_RET_OUT_OF_MEMORY);
+	}
 
 finalize_it:
 	if (batchArray != NULL)

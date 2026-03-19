@@ -1870,6 +1870,10 @@ static rsRetVal enqueueRedisStreamReply(instanceConf_t *const inst, redisReply *
 	struct json_object *json = NULL, *metadata = NULL, *redis = NULL;
 
 	json = _redisParseArrayReply(reply->element[1]);
+	if (json == NULL) {
+		LogError(0, RS_RET_ERR, "imhiredis: _redisParseArrayReply returned NULL for stream data element");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 
 	CHKmalloc(metadata = json_object_new_object());
 	CHKmalloc(redis = json_object_new_object());

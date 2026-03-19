@@ -906,11 +906,12 @@ postHandler(struct mg_connection *conn, void *cbdata)
 	if (ri->content_length >= 0) {
 		/* We know the content length in advance */
 		if (ri->content_length > (long long) connWrkr->readBufSize) {
-			connWrkr->pReadBuf = realloc(connWrkr->pReadBuf, ri->content_length+1);
-			if (!connWrkr->pReadBuf) {
+			char *pNewBuf = realloc(connWrkr->pReadBuf, ri->content_length+1);
+			if (!pNewBuf) {
 				mg_cry(conn, "%s() - realloc failed!\n", __FUNCTION__);
 				FINALIZE;
 			}
+			connWrkr->pReadBuf = pNewBuf;
 			connWrkr->readBufSize = ri->content_length+1;
 		}
 	} else {

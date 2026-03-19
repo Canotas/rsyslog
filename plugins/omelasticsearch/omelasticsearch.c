@@ -2120,9 +2120,9 @@ CODESTARTnewActInst
 				ABORT_FINALIZE(RS_RET_ERR);
 			}
 			/* Remove a trailing slash if it exists */
-			const size_t serverParamLastChar = strlen(serverParam)-1;
-			if (serverParam[serverParamLastChar] == '/') {
-				serverParam[serverParamLastChar] = '\0';
+			const size_t serverParamLen = strlen(serverParam);
+			if (serverParamLen > 0 && serverParam[serverParamLen-1] == '/') {
+				serverParam[serverParamLen-1] = '\0';
 			}
 			CHKiRet(computeBaseUrl(serverParam, pData->defaultPort, pData->useHttps,
 				pData->serverBaseUrls + i));

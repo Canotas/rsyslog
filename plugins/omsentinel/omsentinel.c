@@ -1072,7 +1072,11 @@ static rsRetVal curlAuth(wrkrInstanceData_t *pWrkrData, uchar *message)
 	DEFiRet;
 
 	curl = curl_easy_init();
-	if (curl)
+	if (curl == NULL)
+	{
+		LogError(0, RS_RET_ERR, "omsentinel: curl_easy_init() failed in curlAuth");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 	{
 		headers = curl_slist_append(headers, "Content-Type: application/x-www-form-urlencoded");
 		curl_easy_setopt(curl, CURLOPT_URL, pData->apiRestAuth);

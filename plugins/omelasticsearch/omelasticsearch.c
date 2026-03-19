@@ -412,6 +412,10 @@ curlResult(void *const ptr, const size_t size, const size_t nmemb, void *const u
 	const char *const p = (const char *)ptr;
 	wrkrInstanceData_t *const pWrkrData = (wrkrInstanceData_t*) userdata;
 	char *buf;
+	if(nmemb != 0 && size > SIZE_MAX / nmemb) {
+		LogError(0, RS_RET_ERR, "omelasticsearch: size*nmemb overflow in curlResult");
+		return 0; /* abort */
+	}
 	const size_t size_add = size*nmemb;
 	size_t newlen;
 	PTR_ASSERT_CHK(pWrkrData, WRKR_DATA_TYPE_ES);

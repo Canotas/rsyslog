@@ -715,7 +715,7 @@ checkResult(wrkrInstanceData_t *pWrkrData, uchar *reqmsg)
 		// redirection or client error, NO suspend nor retry
 		STATSCOUNTER_INC(ctrHttpStatusFail, mutCtrHttpStatusFail);
 		STATSCOUNTER_ADD(ctrMessagesFail, mutCtrMessagesFail, numMessages);
-		iRet = RS_RET_SUSPENDED;
+		iRet = RS_RET_ERR;
 
 		if (statusCode >= 300 && statusCode < 400)
 		{
@@ -724,10 +724,6 @@ checkResult(wrkrInstanceData_t *pWrkrData, uchar *reqmsg)
 		else if (statusCode >= 400 && statusCode < 500)
 		{
 			STATSCOUNTER_INC(pData->ctrHttpRequestsStatus4xx, pData->mutCtrHttpRequestsStatus4xx);
-		}
-		else if (statusCode >= 500 && statusCode < 600)
-		{
-			STATSCOUNTER_INC(pData->ctrHttpRequestsStatus5xx, pData->mutCtrHttpRequestsStatus5xx);
 		}
 	}
 	else

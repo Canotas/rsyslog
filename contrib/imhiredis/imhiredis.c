@@ -1665,7 +1665,7 @@ static sbool isConnectedSync(instanceConf_t *inst) {
 rsRetVal redisDequeue(instanceConf_t *inst) {
 	DEFiRet;
 	redisReply *reply = NULL;
-	uint replyType = 0, i;
+	uint replyType = 0, i, queued;
 
 	assert(inst != NULL);
 
@@ -1673,6 +1673,7 @@ rsRetVal redisDequeue(instanceConf_t *inst) {
 
 	do {
 		// append a batch of inst->batchsize POP commands (either LPOP or RPOP depending on conf)
+		queued = 0;
 		if (inst->useLPop == 1) {
 			DBGPRINTF("redisDequeue: Queuing #%d LPOP commands on key '%s' \n",
 					inst->batchsize,
@@ -1680,6 +1681,7 @@ rsRetVal redisDequeue(instanceConf_t *inst) {
 			for (i=0; i<inst->batchsize; ++i ) {
 				if (REDIS_OK != redisAppendCommand(inst->conn, "LPOP %s", inst->key))
 					break;
+				queued++;
 			}
 		} else {
 			DBGPRINTF("redisDequeue: Queuing #%d RPOP commands on key '%s' \n",
@@ -1688,8 +1690,19 @@ rsRetVal redisDequeue(instanceConf_t *inst) {
 			for (i=0; i<inst->batchsize; i++) {
 				if (REDIS_OK != redisAppendCommand(inst->conn, "RPOP %s", inst->key))
 					break;
+				queued++;
 			}
 		}
+
+		if (queued == 0) {
+			LogError(0, RS_RET_REDIS_ERROR, "redisDequeue: failed to append any POP commands on key '%s'",
+				inst->key);
+			redisFree(inst->conn);
+			inst->currentNode = NULL;
+			inst->conn = NULL;
+			ABORT_FINALIZE(RS_RET_REDIS_ERROR);
+		}
+		i = queued;
 
 		DBGPRINTF("redisDequeue: Dequeuing...\n")
 		// parse responses from appended commands

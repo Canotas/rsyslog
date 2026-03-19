@@ -1057,6 +1057,7 @@ size_t write_callback(void *contents, size_t size, size_t nmemb, void *userp)
 	instanceData *pData = (instanceData *)userp;
 	size_t totalSize = size * nmemb;
 
+	free(pData->authReply);
 	pData->authReply = (uchar *)strdup((const char *)contents);
 
 	return totalSize;

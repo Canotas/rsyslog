@@ -295,11 +295,15 @@ CODESTARTcreateWrkrInstance
 	// Log ingestion config parsing
 	if (pData->dce && pData->dcr && pData->stream_name)
 	{
+		free(pData->baseURL);
+		pData->baseURL = NULL;
 		if (asprintf((char **)&pData->baseURL, "https://%s", pData->dce) < 0)
 		{
 			LogError(0, RS_RET_OUT_OF_MEMORY, "omsentinel: cannot allocate memory for base URL\n");
 			ABORT_FINALIZE(RS_RET_ERR);
 		}
+		free(pData->restPath);
+		pData->restPath = NULL;
 		if (asprintf((char **)&pData->restPath, "/dataCollectionRules/%s/streams/%s?api-version=2023-01-01", pData->dcr, pData->stream_name) < 0)
 		{
 			LogError(0, RS_RET_OUT_OF_MEMORY, "omsentinel: cannot allocate memory for rest path\n");
@@ -316,12 +320,16 @@ CODESTARTcreateWrkrInstance
 	// Authentification
 	if (pData->scope && pData->client_secret && pData->client_id && pData->grant_type && pData->tenant_id)
 	{
+		free(pData->apiRestAuth);
+		pData->apiRestAuth = NULL;
 		if (asprintf((char **)&pData->apiRestAuth, "https://%s/%s/oauth2/v2.0/token",pData->auth_domain,pData->tenant_id) < 0)
 		{
 			LogError(0, RS_RET_OUT_OF_MEMORY, "omsentinel: cannot allocate memory for auth api\n");
 			ABORT_FINALIZE(RS_RET_ERR);
 		}
 
+		free(pData->authParams);
+		pData->authParams = NULL;
 		if (asprintf((char **)&pData->authParams, "scope=%s&client_secret=%s&client_id=%s&grant_type=%s", pData->scope, pData->client_secret, pData->client_id, pData->grant_type) < 0)
 		{
 			LogError(0, RS_RET_OUT_OF_MEMORY, "omsentinel: cannot allocate memory for auth params\n");

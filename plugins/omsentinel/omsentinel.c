@@ -1594,10 +1594,18 @@ curlSetup(wrkrInstanceData_t *const pWrkrData)
 	curlCheckConnSetup(pWrkrData);
 
 finalize_it:
-	if (iRet != RS_RET_OK && pWrkrData->curlPostHandle != NULL)
+	if (iRet != RS_RET_OK)
 	{
-		curl_easy_cleanup(pWrkrData->curlPostHandle);
-		pWrkrData->curlPostHandle = NULL;
+		if (pWrkrData->curlHeader != NULL)
+		{
+			curl_slist_free_all(pWrkrData->curlHeader);
+			pWrkrData->curlHeader = NULL;
+		}
+		if (pWrkrData->curlPostHandle != NULL)
+		{
+			curl_easy_cleanup(pWrkrData->curlPostHandle);
+			pWrkrData->curlPostHandle = NULL;
+		}
 	}
 	RETiRet;
 }

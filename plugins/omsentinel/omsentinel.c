@@ -115,6 +115,7 @@ typedef struct instanceConf_s
 	uchar *authParams;	// auth purpose
 	int fdErrFile;		// error file fd or -1 if not open
 	pthread_mutex_t mutErrFile;
+	pthread_mutex_t mutAuth;	/* protects token, authReply, httpHeader */
 	uchar *authBuf;
 	uchar *headerBuf;
 	uchar *httpHeader;
@@ -254,6 +255,7 @@ BEGINcreateInstance
 CODESTARTcreateInstance
 	pData->fdErrFile = -1;
 	pthread_mutex_init(&pData->mutErrFile, NULL);
+	pthread_mutex_init(&pData->mutAuth, NULL);
 	pData->caCertFile = NULL;
 	pData->myCertFile = NULL;
 	pData->myPrivKeyFile = NULL;
@@ -354,6 +356,7 @@ CODESTARTfreeInstance
 		close(pData->fdErrFile);
 	}
 	pthread_mutex_destroy(&pData->mutErrFile);
+	pthread_mutex_destroy(&pData->mutAuth);
 	free(pData->httpHeader);
 	free(pData->authBuf);
 	free(pData->headerBuf);
@@ -1384,6 +1387,7 @@ BEGINbeginTransaction
 CODESTARTbeginTransaction
 	instanceData *pData = pWrkrData->pData;
 
+	pthread_mutex_lock(&pData->mutAuth);
 	if (time(NULL) >= pData->authExp && pData->token)
 	{
 		if (pData->authReply)
@@ -1406,6 +1410,7 @@ CODESTARTbeginTransaction
 
 		curlAuth(pWrkrData, pData->authParams);
 	}
+	pthread_mutex_unlock(&pData->mutAuth);
 
 	initializeBatch(pWrkrData);
 ENDbeginTransaction

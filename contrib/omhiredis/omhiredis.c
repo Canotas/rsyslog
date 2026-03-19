@@ -500,6 +500,11 @@ CODESTARTendTransaction
 			ABORT_FINALIZE(RS_RET_SUSPENDED);
 		}
 		else {
+			if (reply == NULL) {
+				LogError(0, RS_RET_REDIS_ERROR, "omhiredis: NULL reply from redisGetReply in endTransaction");
+				closeHiredis(pWrkrData);
+				ABORT_FINALIZE(RS_RET_SUSPENDED);
+			}
 			if (reply->type == REDIS_REPLY_ERROR) {
 				LogError(0, RS_RET_REDIS_ERROR, "Received error from redis -> %s", reply->str);
 				closeHiredis(pWrkrData);

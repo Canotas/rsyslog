@@ -808,7 +808,12 @@ authorize(struct mg_connection* conn, FILE* filep)
 	}
 
 	/* validate against htpasswd file */
-	return read_auth_file(filep, &auth);
+	int result = read_auth_file(filep, &auth);
+	/* free heap buffer if parse_auth_header allocated one */
+	if (auth.pworkbuf != NULL && auth.pworkbuf != auth.workbuf) {
+		free(auth.pworkbuf);
+	}
+	return result;
 }
 
 /* Provides Basic Authorization handling that validates against a 'htpasswd' file.

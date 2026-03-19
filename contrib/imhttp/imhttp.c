@@ -864,6 +864,9 @@ postHandler(struct mg_connection *conn, void *cbdata)
 	int rc = 1;
 	instanceConf_t* inst = (instanceConf_t*) cbdata;
 	const struct mg_request_info *ri = mg_get_request_info(conn);
+	if(ri == NULL) {
+		return 500;
+	}
 	struct conn_wrkr_s *connWrkr = mg_get_thread_pointer(conn);
 	connWrkr->multiSub.nElem = 0;
 	memset(&connWrkr->parseState, 0, sizeof(connWrkr->parseState));

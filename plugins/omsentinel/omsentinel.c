@@ -1570,6 +1570,7 @@ curlSetup(wrkrInstanceData_t *const pWrkrData)
 	DEFiRet;
 
 	slist = curl_slist_append(slist, HTTP_HEADER_CONTENT_JSON);
+	CHKmalloc(slist);
 
 	if (pWrkrData->pData->headerBuf != NULL)
 	{
@@ -1586,6 +1587,7 @@ curlSetup(wrkrInstanceData_t *const pWrkrData)
 	// When sending more than 1Kb, libcurl automatically sends an Except: 100-Continue header
 	// and will wait 1s for a response, could make this configurable but for now disable
 	slist = curl_slist_append(slist, HTTP_HEADER_EXPECT_EMPTY);
+	CHKmalloc(slist);
 	pWrkrData->curlHeader = slist;
 	CHKmalloc(pWrkrData->curlPostHandle = curl_easy_init());
 	curlPostSetup(pWrkrData);

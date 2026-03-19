@@ -511,6 +511,11 @@ CODESTARTnewInpInst
 			inst->streamConsumerACK = pvals[i].val.d.n;
 		} else if(!strcmp(inppblk.descr[i].name, "stream.readFrom")) {
 			// inst->streamReadFrom is already allocated, only copy contents
+			if(es_strlen(pvals[i].val.d.estr) >= STREAM_INDEX_STR_MAXLEN) {
+				LogError(0, RS_RET_PARAM_ERROR, "imhiredis: stream.readFrom value too long "
+					"(max %d chars)", STREAM_INDEX_STR_MAXLEN - 1);
+				ABORT_FINALIZE(RS_RET_PARAM_ERROR);
+			}
 			memcpy(inst->streamReadFrom,
 				es_getBufAddr(pvals[i].val.d.estr),
 				es_strlen(pvals[i].val.d.estr));
@@ -1998,6 +2003,10 @@ static rsRetVal handleRedisXREADReply(instanceConf_t *const inst, const redisRep
 				CHKiRet(enqueueRedisStreamReply(inst, msgObj));
 
 				// Update current stream index
+				if(msgObj->element[0]->len >= STREAM_INDEX_STR_MAXLEN) {
+					LogError(0, RS_RET_ERR, "imhiredis: XREAD stream index too long, skipping update");
+					ABORT_FINALIZE(RS_RET_ERR);
+				}
 				memcpy(inst->streamReadFrom, msgObj->element[0]->str, msgObj->element[0]->len);
 				inst->streamReadFrom[msgObj->element[0]->len] = '\0';
 				DBGPRINTF("handleRedisXREADReply: current stream index is %s\n", inst->streamReadFrom);
@@ -2096,6 +2105,10 @@ static rsRetVal handleRedisXAUTOCLAIMReply(
 
 		// Update current stream index with next index from XAUTOCLAIM
 		// No message has to be claimed after that if value is "0-0"
+		if(reply->element[0]->len >= STREAM_INDEX_STR_MAXLEN) {
+			LogError(0, RS_RET_ERR, "imhiredis: XAUTOCLAIM stream index too long, skipping update");
+			ABORT_FINALIZE(RS_RET_ERR);
+		}
 		memcpy(*autoclaimIndex, reply->element[0]->str, reply->element[0]->len);
 		(*autoclaimIndex)[reply->element[0]->len] = '\0';
 		DBGPRINTF("handleRedisXAUTOCLAIMReply: next stream index is %s\n", (*autoclaimIndex));

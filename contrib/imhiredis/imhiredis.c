@@ -545,6 +545,7 @@ CODESTARTnewInpInst
 					if(b == NULL) {
 						LogMsg(0, RS_RET_PARAM_ERROR, LOG_ERR,
 							"imhiredis: missing closing colon: '%s'", param);
+						free(param);
 						ABORT_FINALIZE(RS_RET_ERR);
 					}
 					*b = '\0'; /* split name & varname */

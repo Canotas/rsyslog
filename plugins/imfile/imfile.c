@@ -2842,7 +2842,6 @@ persistStrmState(act_obj_t *const act)
 	const char *jstr =  json_object_to_json_string_ext(json, JSON_C_TO_STRING_SPACED);
 
 	CHKiRet(atomicWriteStateFile((const char*)statefname, jstr));
-	json_object_put(json);
 
 	/* file-id changed remove the old statefile */
 	if (strncmp((const char *)act->file_id_prev, (const char *)act->file_id, FILE_ID_HASH_SIZE)) {
@@ -2850,6 +2849,9 @@ persistStrmState(act_obj_t *const act)
 	}
 
 finalize_it:
+	if(json != NULL) {
+		json_object_put(json);
+	}
 	if(iRet != RS_RET_OK) {
 		LogError(0, iRet, "imfile: could not persist state "
 				"file %s - data may be repeated on next "

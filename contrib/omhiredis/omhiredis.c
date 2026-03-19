@@ -361,7 +361,7 @@ static rsRetVal writeHiredis(uchar* key, uchar *message, wrkrInstanceData_t *pWr
 				msgLen = redisFormatCommand(&formattedMsg, "SETEX %s %d %s", key, expire, message);
 			else
 				msgLen = redisFormatCommand(&formattedMsg, "SET %s %s", key, message);
-			if (msgLen)
+			if (msgLen > 0)
 				rc = redisAppendFormattedCommand(pWrkrData->conn, formattedMsg, msgLen);
 			else {
 				dbgprintf("omhiredis: could not append SET command\n");

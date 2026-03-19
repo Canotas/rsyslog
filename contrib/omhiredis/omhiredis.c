@@ -234,14 +234,20 @@ static rsRetVal initHiredis(wrkrInstanceData_t *pWrkrData, int bSilent)
 	redisReply *reply = NULL;
 	DEFiRet;
 
-	server = (pWrkrData->pData->server == NULL) ? (char *)"127.0.0.1" :
-			(char*) pWrkrData->pData->server;
-	DBGPRINTF("omhiredis: trying connect to '%s' at port %d\n", server,
-			pWrkrData->pData->port);
-
 	struct timeval timeout = { 1, 500000 }; /* 1.5 seconds */
-	pWrkrData->conn = redisConnectWithTimeout(server, pWrkrData->pData->port,
-			timeout);
+	if (pWrkrData->pData->socketPath != NULL && pWrkrData->pData->server == NULL) {
+		DBGPRINTF("omhiredis: trying connect via Unix socket '%s'\n",
+				(char *)pWrkrData->pData->socketPath);
+		pWrkrData->conn = redisConnectUnixWithTimeout(
+				(char *)pWrkrData->pData->socketPath, timeout);
+	} else {
+		server = (pWrkrData->pData->server == NULL) ? (char *)"127.0.0.1" :
+				(char*) pWrkrData->pData->server;
+		DBGPRINTF("omhiredis: trying connect to '%s' at port %d\n", server,
+				pWrkrData->pData->port);
+		pWrkrData->conn = redisConnectWithTimeout(server, pWrkrData->pData->port,
+				timeout);
+	}
 	if (pWrkrData->conn == NULL || pWrkrData->conn->err) {
 		if(!bSilent)
 			LogError(0, RS_RET_SUSPENDED,

@@ -821,9 +821,12 @@ getDataErrorDefault(wrkrInstanceData_t *pWrkrData,fjson_object **pReplyRoot,ucha
 	fjson_object_object_add(errRoot, "request", req);
 	fjson_object_object_add(errRoot, "reply", replyRoot);
 	*rendered = strdup((char*)fjson_object_to_json_string(errRoot));
-
 	req=NULL;
 	fjson_object_put(errRoot);
+	if(*rendered == NULL) {
+		LogError(errno, RS_RET_ERR, "omelasticsearch: strdup failed in getDataErrorDefault");
+		ABORT_FINALIZE(RS_RET_ERR);
+	}
 
 	*pReplyRoot = NULL; /* tell caller not to delete once again! */
 

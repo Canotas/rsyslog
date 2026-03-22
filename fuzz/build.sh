@@ -1,27 +1,18 @@
 #!/bin/bash
-# build.sh - Build rsyslog fuzzing infrastructure
+# build.sh - Build rsyslog fuzzing infrastructure with AFL++
 #
-# This script supports two modes:
-#
-# 1. STANDALONE (default): Build lightweight fuzz harnesses that extract
-#    core parsing algorithms from rsyslog. Fast to build, no dependencies.
-#
-# 2. FULL: Build rsyslog itself with AFL++ instrumentation, then create
-#    harnesses that link against the instrumented librsyslog.
-#    (Requires rsyslog build dependencies: libestr, libfastjson, zlib, etc.)
-#
-# Usage:
-#   ./build.sh              # Build standalone harnesses with afl-clang-fast
+# Modes:
+#   ./build.sh              # Build all harnesses with afl-clang-fast + ASan
 #   ./build.sh standalone   # Same as above
 #   ./build.sh check        # Compile-check with gcc + ASan (no AFL needed)
 #   ./build.sh full         # Build instrumented rsyslog + harnesses
-#   ./build.sh libfuzzer    # Build with libFuzzer instead of AFL++
+#   ./build.sh libfuzzer    # Build with libFuzzer (clang)
+#   ./build.sh cmplog       # Build with CmpLog companion binaries
+#   ./build.sh lto          # Build with afl-clang-lto (best instrumentation)
 #
 # Prerequisites:
-#   - AFL++ installed (afl-clang-fast in PATH)
-#     Install: apt install afl++ OR git clone https://github.com/AFLplusplus/AFLplusplus && make
-#   - For 'full' mode: rsyslog build dependencies
-#   - For 'libfuzzer' mode: clang with libFuzzer support
+#   - AFL++ installed: apt install afl++
+#   - For 'full' mode: apt install libestr-dev libfastjson-dev autoconf automake libtool
 
 set -e
 
@@ -56,13 +47,26 @@ build_standalone() {
     if [ "$MODE" = "libfuzzer" ]; then
         info "Using libFuzzer mode"
         make FUZZER=libfuzzer SANITIZERS=1
+    elif [ "$MODE" = "lto" ]; then
+        info "Using LTO mode (best instrumentation)"
+        make CC=afl-clang-lto SANITIZERS=1
+        make cmplog CC=afl-clang-lto SANITIZERS=1
     else
         check_afl
         make CC=afl-clang-fast SANITIZERS=1
     fi
 
     info "Build complete. Harnesses:"
-    ls -la fuzz_pri fuzz_rfc3164 fuzz_rfc5424 fuzz_sd fuzz_sanitize 2>/dev/null
+    ls -1 fuzz_* 2>/dev/null | grep -v '\.c$' | grep -v '\.cmplog$' || true
+}
+
+build_cmplog() {
+    info "Building CmpLog companion binaries..."
+    cd "$SCRIPT_DIR"
+    check_afl
+    make CC=afl-clang-fast SANITIZERS=1
+    make cmplog CC=afl-clang-fast SANITIZERS=1
+    info "CmpLog build complete. Use with: afl-fuzz -c ./target.cmplog ..."
 }
 
 build_check() {
@@ -108,11 +112,11 @@ build_full() {
     make -j"$(nproc)" 2>&1 | tail -10
 
     info "Full instrumented build complete at: $BUILD_DIR"
-    info "Now build standalone harnesses..."
 
-    # Also build standalone harnesses
+    # Also build standalone harnesses + CmpLog
     cd "$SCRIPT_DIR"
     make CC=afl-clang-fast SANITIZERS=1
+    make cmplog CC=afl-clang-fast SANITIZERS=1
 
     info "Full build complete."
 }
@@ -120,31 +124,53 @@ build_full() {
 print_usage() {
     cat <<'EOF'
 
-=== rsyslog AFL++ Fuzzing ===
+=== rsyslog AFL++ Fuzzing Infrastructure ===
+
+9 fuzz targets covering all major parsing surfaces:
+
+  CORE PARSERS:
+    fuzz_pri        PRI field (<PRIORITY>)
+    fuzz_rfc3164    RFC 3164 BSD syslog (full message)
+    fuzz_rfc5424    RFC 5424 syslog-protocol (full message)
+    fuzz_sd         RFC 5424 STRUCTURED-DATA
+    fuzz_timestamp  Timestamp parsing (RFC 3164 + RFC 3339)
+    fuzz_sanitize   Message sanitization (NUL/ctrl/8-bit escaping)
+
+  NETWORK / PROTOCOL:
+    fuzz_tcpframe   TCP framing state machine (RFC 6587)
+
+  FORMAT-SPECIFIC:
+    fuzz_ciscoios   Cisco IOS syslog format
+    fuzz_base64     Base64 decoder
 
 Quick start:
-  1. ./build.sh check           # Verify harnesses compile
-  2. ./build.sh                  # Build with AFL++
-  3. cd fuzz && make run-rfc3164  # Start fuzzing!
+  ./build.sh check              # 1. Verify compilation
+  ./build.sh                    # 2. Build with AFL++
+  cd fuzz && make run-rfc3164   # 3. Start fuzzing!
 
-Parallel fuzzing (multi-core):
+With CmpLog (recommended for parsers):
+  ./build.sh cmplog             # Build + CmpLog companions
+  AFL_SKIP_CPUFREQ=1 afl-fuzz -i corpus/rfc3164 -o findings/rfc3164 \
+    -x dict/syslog.dict -c ./fuzz_rfc3164.cmplog -- ./fuzz_rfc3164
+
+Parallel fuzzing (use your 16 cores!):
+  make run-all                  # All 9 targets in parallel
+  afl-whatsup findings/*        # Monitor all instances
+
+Single target, multi-core:
   # Terminal 1 (master):
-  afl-fuzz -i corpus/rfc3164 -o findings/rfc3164 -M main -- ./fuzz_rfc3164
+  AFL_SKIP_CPUFREQ=1 afl-fuzz -M main -i corpus/rfc3164 -o findings/rfc3164 \
+    -x dict/syslog.dict -- ./fuzz_rfc3164
   # Terminal 2+ (secondary):
-  afl-fuzz -i corpus/rfc3164 -o findings/rfc3164 -S worker01 -- ./fuzz_rfc3164
+  AFL_SKIP_CPUFREQ=1 afl-fuzz -S worker01 -i corpus/rfc3164 -o findings/rfc3164 \
+    -x dict/syslog.dict -- ./fuzz_rfc3164
 
-Targets:
-  fuzz_pri       - PRI field parser (<PRIORITY>)
-  fuzz_rfc3164   - Full RFC 3164 BSD syslog parser
-  fuzz_rfc5424   - Full RFC 5424 syslog-protocol parser
-  fuzz_sd        - RFC 5424 STRUCTURED-DATA parser
-  fuzz_sanitize  - Message sanitization (NUL/ctrl/8-bit escaping)
+Corpus management:
+  make minimize-rfc3164         # Minimize corpus with afl-cmin
 
 Crash triage:
-  # Replay a crash:
   ./fuzz_rfc3164 < findings/rfc3164/default/crashes/id:000000*
-  # With ASan details:
-  ASAN_OPTIONS=symbolize=1 ./fuzz_rfc3164 < findings/rfc3164/default/crashes/id:000000*
+  ASAN_OPTIONS=symbolize=1 ./fuzz_rfc3164 < findings/rfc3164/default/crashes/*
 
 EOF
 }
@@ -165,10 +191,18 @@ case "$MODE" in
         build_standalone
         print_usage
         ;;
+    cmplog)
+        build_cmplog
+        print_usage
+        ;;
+    lto)
+        build_standalone
+        print_usage
+        ;;
     -h|--help|help)
         print_usage
         ;;
     *)
-        error "Unknown mode: $MODE. Use: standalone, check, full, libfuzzer, or help"
+        error "Unknown mode: $MODE. Use: standalone, check, full, libfuzzer, cmplog, lto, or help"
         ;;
 esac

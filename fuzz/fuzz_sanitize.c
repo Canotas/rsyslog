@@ -4,9 +4,10 @@
  * Sanitization handles:
  *   - Trailing NUL removal
  *   - Trailing LF removal
- *   - NUL byte escaping to "#000"
- *   - Control character escaping (< 32) to "#xHH"
- *   - 8-bit character escaping (> 127) to "#xHH"
+ *   - C-style escape mode: \0, \a, \b, \e, \f, \n, \r, \t, \v, \xHH
+ *   - Octal escape mode (default): prefix + 3 octal digits
+ *   - Configurable escape prefix character (default '#')
+ *   - 8-bit character escaping (> 127) in both modes
  *   - Message truncation at max line length
  *
  * This is security-critical code: improper sanitization can lead to
@@ -35,6 +36,8 @@ struct sanitize_cfg {
 	int escapeControlChars;
 	int escapeControlCharTab;
 	int escape8BitChars;
+	int escapeCStyle;          /* C-style escape: \n, \t, \xHH etc. */
+	uchar escapePrefix;        /* prefix char for octal encoding (default '#') */
 	int maxLine;
 };
 
@@ -53,6 +56,7 @@ static int SanitizeMsg(uchar *inBuf, int inLen,
 	int lenMsg;
 	int iSrc, iDst;
 	int maxDest;
+	uchar pc;
 	uchar szSanBuf[32 * 1024];
 
 	if (!inBuf || inLen <= 0 || !outBuf || !outLen || !cfg)
@@ -131,35 +135,74 @@ static int SanitizeMsg(uchar *inBuf, int inLen,
 
 	iDst = iSrc;
 	while (iSrc < lenMsg && iDst < maxDest - 3) {
-		if ((pszMsg[iSrc] < 32) &&
-		    (pszMsg[iSrc] != '\t' || cfg->escapeControlCharTab)) {
-			/* Escape control character to #xHH */
-			if (pszMsg[iSrc] == '\0') {
-				/* NUL -> "#000" */
-				pDst[iDst++] = '#';
-				pDst[iDst++] = '0';
-				pDst[iDst++] = '0';
-				if (iDst < maxDest)
-					pDst[iDst++] = '0';
-			} else {
-				/* Other control chars -> "#xHH" */
-				pDst[iDst++] = '#';
-				if (iDst < maxDest - 2) {
-					pDst[iDst++] = hexdigit[(pszMsg[iSrc] >> 4) & 0x0f];
-					pDst[iDst++] = hexdigit[pszMsg[iSrc] & 0x0f];
+		if ((pszMsg[iSrc] < 32) && (pszMsg[iSrc] != '\t' || cfg->escapeControlCharTab)) {
+			/* note: \0 must always be escaped, the rest of the code currently
+			 * can not handle it! -- rgerhards, 2009-08-26
+			 */
+			if (pszMsg[iSrc] == '\0' || cfg->escapeControlChars) {
+				if (cfg->escapeCStyle) {
+					pDst[iDst++] = '\\';
+
+					switch (pszMsg[iSrc]) {
+					case '\0':
+						pDst[iDst++] = '0';
+						break;
+					case '\a':
+						pDst[iDst++] = 'a';
+						break;
+					case '\b':
+						pDst[iDst++] = 'b';
+						break;
+					case '\x1b': /* equivalent to '\e' which is not accepted by XLC */
+						pDst[iDst++] = 'e';
+						break;
+					case '\f':
+						pDst[iDst++] = 'f';
+						break;
+					case '\n':
+						pDst[iDst++] = 'n';
+						break;
+					case '\r':
+						pDst[iDst++] = 'r';
+						break;
+					case '\t':
+						pDst[iDst++] = 't';
+						break;
+					case '\v':
+						pDst[iDst++] = 'v';
+						break;
+					default:
+						pDst[iDst++] = 'x';
+						pc = pszMsg[iSrc];
+						pDst[iDst++] = hexdigit[(pc & 0xF0) >> 4];
+						pDst[iDst++] = hexdigit[pc & 0xF];
+						break;
+					}
+				} else {
+					/* Octal encoding: prefix + 3 octal digits (the default) */
+					pDst[iDst++] = cfg->escapePrefix;
+					pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0300) >> 6);
+					pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0070) >> 3);
+					pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0007));
 				}
 			}
 		} else if (pszMsg[iSrc] > 127 && cfg->escape8BitChars) {
-			/* Escape 8-bit chars -> "#xHH" */
-			pDst[iDst++] = '#';
-			if (iDst < maxDest - 2) {
-				pDst[iDst++] = hexdigit[(pszMsg[iSrc] >> 4) & 0x0f];
-				pDst[iDst++] = hexdigit[pszMsg[iSrc] & 0x0f];
+			if (cfg->escapeCStyle) {
+				pDst[iDst++] = '\\';
+				pDst[iDst++] = 'x';
+				pc = pszMsg[iSrc];
+				pDst[iDst++] = hexdigit[(pc & 0xF0) >> 4];
+				pDst[iDst++] = hexdigit[pc & 0xF];
+			} else {
+				pDst[iDst++] = cfg->escapePrefix;
+				pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0300) >> 6);
+				pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0070) >> 3);
+				pDst[iDst++] = '0' + ((pszMsg[iSrc] & 0007));
 			}
 		} else {
 			pDst[iDst++] = pszMsg[iSrc];
 		}
-		iSrc++;
+		++iSrc;
 	}
 
 	pDst[iDst] = '\0';
@@ -190,15 +233,21 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	memcpy(buf, data, size);
 	buf[size] = '\0';
 
-	/* Test with various sanitization configurations */
+	/* Test with various sanitization configurations:
+	 *   { dropTrailingLF, spaceLFOnReceive, escapeControlChars,
+	 *     escapeControlCharTab, escape8BitChars, escapeCStyle, escapePrefix, maxLine }
+	 */
 	struct sanitize_cfg configs[] = {
-		{ 1, 0, 1, 0, 0, 8192 },  /* default: drop LF, escape ctrl, no tab escape */
-		{ 1, 0, 1, 1, 1, 8192 },  /* aggressive: escape everything */
-		{ 0, 1, 0, 0, 0, 8192 },  /* space-LF mode */
-		{ 1, 0, 1, 0, 0, 256  },  /* small max line */
+		{ 1, 0, 1, 0, 0, 0, '#', 8192 },  /* default: octal escape with '#' prefix */
+		{ 1, 0, 1, 1, 1, 0, '#', 8192 },  /* aggressive octal: escape everything */
+		{ 1, 0, 1, 0, 0, 1, '#', 8192 },  /* C-style escape: \n, \t, \xHH */
+		{ 1, 0, 1, 1, 1, 1, '#', 8192 },  /* C-style + escape 8-bit + tab */
+		{ 0, 1, 0, 0, 0, 0, '#', 8192 },  /* space-LF mode */
+		{ 1, 0, 1, 0, 0, 0, '\\', 8192 }, /* octal with backslash prefix */
+		{ 1, 0, 1, 0, 1, 0, '#', 256  },  /* small max line, octal mode */
 	};
 
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 7; i++) {
 		uchar *inCopy = malloc(size + 1);
 		if (!inCopy) continue;
 		memcpy(inCopy, buf, size + 1);
@@ -239,7 +288,7 @@ int main(int argc, char **argv)
 		if (!work) return 1;
 		memcpy(work, buf, len + 1);
 
-		struct sanitize_cfg cfg = { 1, 0, 1, 1, 1, 8192 };
+		struct sanitize_cfg cfg = { 1, 0, 1, 1, 1, 0, '#', 8192 };
 		uchar *outBuf = NULL;
 		int outLen = 0;
 

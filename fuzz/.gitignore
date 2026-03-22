@@ -1,0 +1,9 @@
+# AFL++ build artifacts
+fuzz_pri
+fuzz_rfc3164
+fuzz_rfc5424
+fuzz_sd
+fuzz_sanitize
+
+# AFL++ findings (generated at runtime)
+findings/

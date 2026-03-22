@@ -1,0 +1,104 @@
+# AFL++ dictionary for syslog message fuzzing
+# Covers RFC 3164 and RFC 5424 tokens
+
+# PRI delimiters
+"<"
+">"
+"<0>"
+"<13>"
+"<34>"
+"<165>"
+"<191>"
+"<192>"
+
+# RFC 5424 version
+"1 "
+
+# NIL value
+"-"
+"- "
+
+# Timestamp tokens (RFC 3164)
+"Jan"
+"Feb"
+"Mar"
+"Apr"
+"May"
+"Jun"
+"Jul"
+"Aug"
+"Sep"
+"Oct"
+"Nov"
+"Dec"
+" 1 "
+" 11 "
+"00:00:00"
+"23:59:59"
+"23:59:60"
+
+# Timestamp tokens (RFC 3339 / RFC 5424)
+"T"
+"Z"
+"+"
+"-07:00"
+"+05:30"
+"+00:00"
+"2003-10-11T22:14:15.003Z"
+"2003-10-11T22:14:15Z"
+".003"
+".000000"
+
+# Structured data
+"["
+"]"
+"\\]"
+"\\\""
+"\\="
+"@"
+"@32473"
+"[exampleSDID@32473"
+"iut=\"3\""
+"eventSource=\"Application\""
+
+# Common hostnames
+"localhost"
+"127.0.0.1"
+"192.168.0.1"
+"[192.168.0.1]"
+"::1"
+"mymachine.example.com"
+
+# Common tags
+"kernel:"
+"sshd[1234]:"
+"su:"
+"cron[42]:"
+"daemon:"
+"syslogd:"
+
+# MSG delimiters
+": "
+" "
+":"
+
+# Special characters
+"\x00"
+"\x0a"
+"\x0d"
+"\t"
+"\n"
+"\r\n"
+
+# BOM (UTF-8)
+"\xef\xbb\xbf"
+
+# Octet counting (RFC 6587)
+"64 "
+"128 "
+"256 "
+
+# Common field values
+"APP"
+"PROCID"
+"MSGID"

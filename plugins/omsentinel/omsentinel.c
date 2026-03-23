@@ -110,6 +110,7 @@ typedef struct instanceConf_s
 	time_t authExp;
 	uchar *apiRestAuth;
 	uchar *authReply;
+	size_t authReplyLen;
 	uchar *token;
 	uchar *baseURL;
 	uchar *authParams;	// auth purpose
@@ -1061,25 +1062,14 @@ size_t write_callback(void *contents, size_t size, size_t nmemb, void *userp)
 		return 0;
 	}
 
-	if(pData->authReply == NULL) {
-		/* First chunk: allocate new buffer with NUL terminator */
-		pData->authReply = (uchar *)malloc(totalSize + 1);
-		if(pData->authReply == NULL) {
-			return 0; /* signal error to libcurl */
-		}
-		memcpy(pData->authReply, contents, totalSize);
-		pData->authReply[totalSize] = '\0';
-	} else {
-		/* Subsequent chunks: grow buffer and append */
-		size_t existingLen = strlen((char *)pData->authReply);
-		uchar *newBuf = (uchar *)realloc(pData->authReply, existingLen + totalSize + 1);
-		if(newBuf == NULL) {
-			return 0; /* signal error to libcurl */
-		}
-		pData->authReply = newBuf;
-		memcpy(pData->authReply + existingLen, contents, totalSize);
-		pData->authReply[existingLen + totalSize] = '\0';
+	uchar *newBuf = (uchar *)realloc(pData->authReply, pData->authReplyLen + totalSize + 1);
+	if(newBuf == NULL) {
+		return 0; /* signal error to libcurl */
 	}
+	pData->authReply = newBuf;
+	memcpy(pData->authReply + pData->authReplyLen, contents, totalSize);
+	pData->authReplyLen += totalSize;
+	pData->authReply[pData->authReplyLen] = '\0';
 
 	return totalSize;
 }
@@ -1118,6 +1108,7 @@ static rsRetVal curlAuth(wrkrInstanceData_t *pWrkrData, uchar *message)
 		/* Reset authReply before perform so write_callback accumulates fresh */
 		free(pData->authReply);
 		pData->authReply = NULL;
+		pData->authReplyLen = 0;
 
 		res = curl_easy_perform(curl);
 		if (res != CURLE_OK)
@@ -1428,6 +1419,7 @@ CODESTARTbeginTransaction
 		// nullify to prevent dangling pointers
 		pData->token = NULL;
 		pData->authReply = NULL;
+		pData->authReplyLen = 0;
 		pData->httpHeader = NULL;
 
 		curlAuth(pWrkrData, pData->authParams);
@@ -1659,6 +1651,7 @@ setInstParamDefaults(instanceData *const pData)
 	pData->authExp = 0;
 	pData->apiRestAuth = NULL;
 	pData->authReply = NULL;
+	pData->authReplyLen = 0;
 	pData->token = NULL;
 	pData->authParams = NULL;
 	pData->httpHeader = NULL;

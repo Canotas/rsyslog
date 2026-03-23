@@ -1057,8 +1057,29 @@ size_t write_callback(void *contents, size_t size, size_t nmemb, void *userp)
 	instanceData *pData = (instanceData *)userp;
 	size_t totalSize = size * nmemb;
 
-	free(pData->authReply);
-	pData->authReply = (uchar *)strdup((const char *)contents);
+	if(totalSize == 0) {
+		return 0;
+	}
+
+	if(pData->authReply == NULL) {
+		/* First chunk: allocate new buffer with NUL terminator */
+		pData->authReply = (uchar *)malloc(totalSize + 1);
+		if(pData->authReply == NULL) {
+			return 0; /* signal error to libcurl */
+		}
+		memcpy(pData->authReply, contents, totalSize);
+		pData->authReply[totalSize] = '\0';
+	} else {
+		/* Subsequent chunks: grow buffer and append */
+		size_t existingLen = strlen((char *)pData->authReply);
+		uchar *newBuf = (uchar *)realloc(pData->authReply, existingLen + totalSize + 1);
+		if(newBuf == NULL) {
+			return 0; /* signal error to libcurl */
+		}
+		pData->authReply = newBuf;
+		memcpy(pData->authReply + existingLen, contents, totalSize);
+		pData->authReply[existingLen + totalSize] = '\0';
+	}
 
 	return totalSize;
 }
@@ -1094,6 +1115,10 @@ static rsRetVal curlAuth(wrkrInstanceData_t *pWrkrData, uchar *message)
 			curl_easy_setopt(curl, CURLOPT_USERPWD, pData->authBuf);
 			curl_easy_setopt(curl, CURLOPT_PROXYAUTH, CURLAUTH_ANY);
 		}
+		/* Reset authReply before perform so write_callback accumulates fresh */
+		free(pData->authReply);
+		pData->authReply = NULL;
+
 		res = curl_easy_perform(curl);
 		if (res != CURLE_OK)
 		{

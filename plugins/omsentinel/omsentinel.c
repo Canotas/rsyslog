@@ -110,6 +110,7 @@ typedef struct instanceConf_s
 	time_t authExp;
 	uchar *apiRestAuth;
 	uchar *authReply;
+	size_t authReplyLen;
 	uchar *token;
 	uchar *baseURL;
 	uchar *authParams;	// auth purpose
@@ -1057,7 +1058,18 @@ size_t write_callback(void *contents, size_t size, size_t nmemb, void *userp)
 	instanceData *pData = (instanceData *)userp;
 	size_t totalSize = size * nmemb;
 
-	pData->authReply = (uchar *)strdup((const char *)contents);
+	if(totalSize == 0) {
+		return 0;
+	}
+
+	uchar *newBuf = (uchar *)realloc(pData->authReply, pData->authReplyLen + totalSize + 1);
+	if(newBuf == NULL) {
+		return 0; /* signal error to libcurl */
+	}
+	pData->authReply = newBuf;
+	memcpy(pData->authReply + pData->authReplyLen, contents, totalSize);
+	pData->authReplyLen += totalSize;
+	pData->authReply[pData->authReplyLen] = '\0';
 
 	return totalSize;
 }
@@ -1093,6 +1105,11 @@ static rsRetVal curlAuth(wrkrInstanceData_t *pWrkrData, uchar *message)
 			curl_easy_setopt(curl, CURLOPT_USERPWD, pData->authBuf);
 			curl_easy_setopt(curl, CURLOPT_PROXYAUTH, CURLAUTH_ANY);
 		}
+		/* Reset authReply before perform so write_callback accumulates fresh */
+		free(pData->authReply);
+		pData->authReply = NULL;
+		pData->authReplyLen = 0;
+
 		res = curl_easy_perform(curl);
 		if (res != CURLE_OK)
 		{
@@ -1402,6 +1419,7 @@ CODESTARTbeginTransaction
 		// nullify to prevent dangling pointers
 		pData->token = NULL;
 		pData->authReply = NULL;
+		pData->authReplyLen = 0;
 		pData->httpHeader = NULL;
 
 		curlAuth(pWrkrData, pData->authParams);
@@ -1633,6 +1651,7 @@ setInstParamDefaults(instanceData *const pData)
 	pData->authExp = 0;
 	pData->apiRestAuth = NULL;
 	pData->authReply = NULL;
+	pData->authReplyLen = 0;
 	pData->token = NULL;
 	pData->authParams = NULL;
 	pData->httpHeader = NULL;
